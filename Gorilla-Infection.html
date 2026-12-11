@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Gorilla Tag</title>
+<meta name="claude:search" content="Мобильная 3D-игра в свободном режиме от первого лица: исследование лесной карты, бег, прыжки и лазание. Видны руки, есть боты и мультиплеер.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0c1710;--fg:#f2f6ee;--hot:#ff4d3d;--cool:#7ee08a;--glass:rgba(255,255,255,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0c1710}}
+:root[data-theme="dark"]{--bg:#0c1710}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#status{font-size:20px}
+#status.it{color:var(--hot)}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 10px rgba(255,60,40,0);transition:box-shadow .25s}
+#vig.it{box-shadow:inset 0 0 90px 10px rgba(255,60,40,.55)}
+.ring,.knob{position:fixed;border-radius:50%;pointer-events:none;display:none}
+.ring{width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid var(--glass);background:rgba(255,255,255,.06)}
+.knob{width:54px;height:54px;margin:-27px 0 0 -27px;background:var(--glass);border:2px solid rgba(255,255,255,.45)}
+#wall{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);text-align:center;font-weight:700;font-size:18px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#online{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 50px);font-size:14px;font-weight:700;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#vrBtn{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:7;padding:12px 16px;border:2px solid rgba(255,255,255,.7);border-radius:13px;background:rgba(20,40,28,.92);color:var(--fg);font-weight:800;font-size:16px;display:none}
+#pcBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:12px 22px;border-radius:14px;border:2px solid rgba(255,255,255,.7);background:rgba(20,40,28,.88);color:var(--fg);font-weight:700;font-size:17px;font-family:"Trebuchet MS",system-ui,sans-serif;display:none}
+#pc{position:fixed;inset:0;background:rgba(6,14,9,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;touch-action:auto}
+#pc h2{margin:0;font-size:26px}
+#pc input{width:min(78vw,300px);padding:12px 14px;font-weight:600;font-size:18px;font-family:inherit;border-radius:10px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:var(--fg);text-align:center;user-select:text;-webkit-user-select:text}
+#sw{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:300px}
+#sw b{width:38px;height:38px;border-radius:50%;border:3px solid transparent}
+#sw b.on{border-color:#fff}
+#pc button{padding:12px 28px;font-weight:700;font-size:18px;font-family:inherit;border:0;border-radius:12px;background:var(--cool);color:#0c1710}
+#pc button.x{background:rgba(255,255,255,.18);color:var(--fg)}
+#pcmsg{min-height:20px;font-size:14px;opacity:.9;max-width:30ch}
+#chatBtn{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 145px);z-index:5;padding:11px 16px;border:2px solid rgba(255,255,255,.65);border-radius:13px;background:rgba(20,40,28,.9);color:var(--fg);font-weight:700;font-size:16px}
+#chat{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 205px);z-index:6;display:none;max-width:460px;margin:auto;padding:12px;border:2px solid rgba(255,255,255,.35);border-radius:16px;background:rgba(8,20,13,.96);box-shadow:0 8px 30px #0008;touch-action:auto}
+#chatHead{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:8px;color:#75aaff}
+#chatClose{border:0;border-radius:8px;padding:5px 10px;background:#ffffff22;color:white;font-size:18px}
+#chatLog{height:150px;overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.35;margin-bottom:9px;user-select:text;-webkit-user-select:text}
+.chatLine{margin:5px 0;overflow-wrap:anywhere}.chatMe{color:#ff8585}.chatBlue{color:#8dbbff}
+#chatForm{display:flex;gap:7px}
+#chatInput{min-width:0;flex:1;padding:10px;border-radius:10px;border:1px solid #ffffff55;background:#ffffff12;color:white;font:16px inherit;user-select:text;-webkit-user-select:text}
+#chatSend{padding:10px 14px;border:0;border-radius:10px;background:#75aaff;color:#081421;font-weight:800}
+#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);text-align:center;font-size:13px;opacity:.75;pointer-events:none;text-shadow:0 1px 3px #000}
+#ov{position:fixed;inset:0;background:rgba(8,16,10,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+#ov h1{margin:0;font-size:38px;letter-spacing:.5px}
+#ov p{margin:0;max-width:36ch;line-height:1.45;opacity:.9}
+.menuBrand{font-size:13px;letter-spacing:4px;color:#ff9b72;font-weight:900}
+.menuBtns{display:flex;flex-direction:column;gap:10px;width:min(86vw,310px)}
+.menuBtns button,.menuPanel button{padding:13px 18px;font:800 17px inherit;border:1px solid #ffffff44;border-radius:13px;background:#ffffff16;color:var(--fg)}
+.menuBtns button.primary,.menuPanel button.primary{background:var(--cool);color:#0c1710;border:0}
+.menuPanel{display:none;width:min(88vw,360px);padding:15px;border:1px solid #ffffff40;border-radius:16px;background:#102219;box-sizing:border-box}
+.menuPanel label{display:block;text-align:left;font-size:14px;margin:12px 0 5px}
+.menuPanel input[type=range]{width:100%;accent-color:var(--cool)}
+.menuPanel small{display:block;opacity:.8;line-height:1.4;margin:8px 0 12px}
+#go{padding:14px 36px;font:700 20px inherit;border:0;border-radius:14px;background:var(--cool);color:#0c1710}
+</style>
+</head>
+<body>
+<div id="vig"></div>
+<div id="wall"></div>
+<div id="online"></div>
+<div id="hud"><div id="status">Свободная игра</div></div>
+<div class="ring" id="r1"></div><div class="knob" id="k1"></div>
+<div class="ring" id="r2"></div><div class="knob" id="k2"></div>
+<div id="hint">Опускай руки к траве и отталкивайся · Два джойстика — руки · Свайп сверху — обзор</div>
+<button id="pcBtn">Компьютер</button><button id="vrBtn">🥽 VR</button>
+<div id="pc"><h2>Компьютер</h2>
+<input id="nick" maxlength="14" placeholder="Никнейм" autocomplete="off">
+<div id="sw"></div>
+<input id="rm" maxlength="30" placeholder="Название комнаты, например: Russian" autocomplete="off">
+<div id="pcmsg"></div>
+<button id="pcgo">Войти в комнату</button>
+<button class="x" id="pcx">Закрыть</button></div>
+<div id="ov">
+  <div class="menuBrand">POMIDORKA STUDIOS</div>
+  <h1 id="t">POMIDORKA VR</h1>
+  <p id="d">Твоя Gorilla Tag — на телефоне и в VR. Выбери, что хочешь сделать.</p>
+  <div class="menuBtns" id="mainMenu">
+    <button class="primary" id="go">🍅 Запустить Gorilla Tag</button>
+    <button id="openSettings">⚙️ Настройки</button>
+    <button id="openCal">✋ Калибровка рук</button>
+  </div>
+  <div class="menuPanel" id="settingsPanel">
+    <strong>Настройки управления</strong>
+    <label for="handPower">Чувствительность рук: <span id="handPowerValue">100%</span></label>
+    <input id="handPower" type="range" min="60" max="160" value="100">
+    <small>Меняет силу толчка от движений рук на телефоне. В VR положение рук задают контроллеры шлема.</small>
+    <button id="settingsBack">Назад</button>
+  </div>
+  <div class="menuPanel" id="calPanel">
+    <strong>Калибровка рук</strong>
+    <small>На телефоне: после запуска коснись нижней левой и правой частей экрана — появятся два джойстика. Двигай каждый отдельно, чтобы проверить руки. В VR: надень шлем, запусти VR-кнопку и выполни системное центрирование шлема и контроллеров.</small>
+    <small id="calStatus">Статус: игра ещё не запущена.</small>
+    <button class="primary" id="calStart">Запустить проверку рук</button>
+    <button id="calBack">Назад</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.xr.enabled=true;
+renderer.xr.setReferenceSpaceType("local-floor");
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa6d3c4);
+scene.fog=new THREE.Fog(0xa6d3c4,22,80);
+const cam=new THREE.PerspectiveCamera(75,1,.1,200);
+cam.rotation.order="YXZ";
+scene.add(new THREE.HemisphereLight(0xffffff,0x3b5a40,1.05));
+const sun=new THREE.DirectionalLight(0xffffff,.55);sun.position.set(20,40,10);scene.add(sun);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshLambertMaterial({color:0x3f7a3c}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const L=46, boxes=[];
+let seed=7;const rnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+(seed/2147483647)*(b-a)};
+const pal=[0xc9774b,0xd8b45a,0x6c8fb5,0x9a7bb0,0xb0b0a0];
+function addBox(x,z,w,d,h,c){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
+  m.position.set(x,h/2,z);scene.add(m);
+  boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h});
+}
+const col=(x,z,w,d,h)=>boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h});
+const M=c=>new THREE.MeshLambertMaterial({color:c}),bark=M(0x6b4a2f),wood=M(0x9b6e3f),rockM=M(0x8a8d86),leaf=[0x2f6b3a,0x3b7d3f,0x285c34].map(M);
+function tree(x,z,s,solid){
+  const h=7*s,t=new THREE.Mesh(new THREE.CylinderGeometry(.45*s,.65*s,h,8),bark);t.position.set(x,h/2,z);scene.add(t);
+  for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry((3.2-i*.8)*s,3.2*s,8),leaf[i]);c.position.set(x,h-.5*s+i*1.9*s,z);scene.add(c);}
+  if(solid)col(x,z,1.3*s,1.3*s,h);
+}
+function stump(x,z,r,h){const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,h,10),wood);t.position.set(x,h/2,z);scene.add(t);col(x,z,r*1.7,r*1.7,h);}
+function block(x,z,w,d,h,m){const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);t.position.set(x,h/2,z);scene.add(t);col(x,z,w,d,h);}
+function house(cx,cz,dir,top){
+  block(cx,cz,9,9,top,wood);tree(cx,cz,1.7,false);col(cx,cz,1.5,1.5,30);
+  const n=Math.round(top/1.2)-1;
+  for(let k=0;k<n;k++)stump(cx+dir*(6.4+(n-1-k)*2.4),cz,1.1,1.2*(k+1));
+}
+const decks=[[-24,-20,1,4.8],[26,22,-1,3.6]];
+decks.forEach(d=>house(...d));
+const OX=0,OZ=-12,oak=M(0x5a3d24);
+block(OX,OZ-3.5,8,1,6,oak);block(OX-3.5,OZ,1,8,6,oak);block(OX+3.5,OZ,1,8,6,oak);
+block(OX-2.6,OZ+3.5,2.8,1,6,oak);block(OX+2.6,OZ+3.5,2.8,1,6,oak);
+{
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(9,.5,9),oak);roof.position.set(OX,6.25,OZ);scene.add(roof);
+  [[0,0,6],[-4,1,4.5],[4,-1,4.5],[0,-4,4],[0,4,4]].forEach(a=>{const c=new THREE.Mesh(new THREE.SphereGeometry(a[2],12,10),leaf[a[2]>5?0:1]);c.position.set(OX+a[0],9.5,OZ+a[1]);scene.add(c);});
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(6,6),wood);fl.rotation.x=-Math.PI/2;fl.position.set(OX,.03,OZ);scene.add(fl);
+  block(OX,OZ-2.3,2,.9,.9,wood);
+  const cv=document.createElement("canvas");cv.width=256;cv.height=160;const x=cv.getContext("2d");
+  x.fillStyle="#0d2b1f";x.fillRect(0,0,256,160);x.fillStyle="#7ee08a";x.font="700 30px Trebuchet MS, sans-serif";x.textAlign="center";x.fillText("КОМПЬЮТЕР",128,70);
+  x.font="600 18px Trebuchet MS, sans-serif";x.fillText("ник · цвет · комната",128,110);
+  const mon=new THREE.Mesh(new THREE.BoxGeometry(1.3,.85,.08),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
+  mon.position.set(OX,1.4,OZ-2.55);scene.add(mon);
+  const lamp=new THREE.PointLight(0xbfffd0,1.1,10);lamp.position.set(OX,3.5,OZ);scene.add(lamp);
+}
+for(let i=0;i<30;i++){
+  const x=rnd(-42,42),z=rnd(-42,42);
+  if(Math.abs(x)<7&&Math.abs(z)<7)continue;
+  if(Math.hypot(x-OX,z-OZ)<10||decks.some(d=>Math.hypot(x-d[0],z-d[1])<17))continue;
+  tree(x,z,rnd(.9,1.5),true);
+}
+for(let i=0;i<9;i++){
+  const x=rnd(-40,40),z=rnd(-40,40);
+  if(Math.abs(x)<6&&Math.abs(z)<6||Math.hypot(x-OX,z-OZ)<10||decks.some(d=>Math.hypot(x-d[0],z-d[1])<15))continue;
+  if(i%2)block(x,z,rnd(5,8),1.4,.9,wood);else block(x,z,rnd(2,4),rnd(2,4),rnd(1,2),rockM);
+}
+for(let i=0;i<80;i++){const a=rnd(0,6.283),r=rnd(50,72);tree(Math.cos(a)*r,Math.sin(a)*r,rnd(1.2,2),true);}
+const players=[];
+const furCols=[0x3a3028,0x2f3a44,0x44362b,0x2c3f33,0x4a3a4a,0x3d3d2c,0x30303a,0x4a3a2c];
+function makeGorilla(fur){
+  const g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:fur});
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),mat);head.position.set(0,1.55,0);g.add(head);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(.32,.22,.1),new THREE.MeshLambertMaterial({color:0xd9b99a}));face.position.set(0,1.52,.27);g.add(face);
+  const arms=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mat);m.position.set(s*.5,.3,0);g.add(m);return m;});
+  scene.add(g);return{g,mat,arms,fur};
+}
+function mkEnt(x,z,fur,isBot){
+  const e={p:new THREE.Vector3(x,0,z),vy:0,yaw:0,it:false,stun:0,immune:0,bot:isBot,ground:true,blocked:false,hangT:0,hang:false,climb:false,slip:false,tx:x,tz:z,wt:0,sp:0};
+  if(isBot){Object.assign(e,makeGorilla(fur));}
+  players.push(e);return e;
+}
+const me=mkEnt(0,0,0,false);
+for(let i=0;i<7;i++){const a=i/7*6.28;mkEnt(Math.cos(a)*(18+i*2),Math.sin(a)*(18+i*2),furCols[i],true);}
+
+// multiplayer (room capability: presence = player position)
+const PAL=[0x4a3a2c,0x3a6ea5,0x3f8a4f,0x7a4fa0,0xd98a2b,0xd36fa0,0x2fa39a,0x7d7f84,0xff0000];
+let st0={};try{st0=JSON.parse(localStorage.getItem("gt_set")||"{}")||{};}catch(e){}
+const cfg={nick:String(st0.nick||("Горилла"+(100+Math.floor(Math.random()*900)))).slice(0,14),col:Math.max(0,Math.min(8,st0.col|0)),room:String(st0.room||"")};
+const save=()=>{try{localStorage.setItem("gt_set",JSON.stringify(cfg));}catch(e){}};
+const RP={};
+let peer=null,hostConn=null,isRoomHost=false,roomName="",lastSend=0;
+const roomConns=new Map();
+const roomStates=new Map();
+let netStatus="Мультиплеер не подключён";
+const roomIdFor=name=>"gt-room-"+(slug(name)||"public").slice(0,30);
+function mkRemote(id){
+  const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%8;
+  const e={p:new THREE.Vector3(),vy:0,yaw:0,it:false,stun:0,immune:0,bot:false,remote:true,peer:id,tx:0,ty:0,tz:0,sp:0,seen:false};
+  Object.assign(e,makeGorilla(furCols[h]));players.push(e);RP[id]=e;return e;
+}
+const nn=(v,m)=>Math.max(-m,Math.min(m,Number(v)||0));
+const cleanNick=v=>String(v||"").replace(/[^\p{L}\p{N} _.-]/gu,"").slice(0,14);
+const TR={а:"a",б:"b",в:"v",г:"g",д:"d",е:"e",ё:"e",ж:"zh",з:"z",и:"i",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"h",ц:"c",ч:"ch",ш:"sh",щ:"sh",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya"};
+const slug=v=>[...String(v||"").toLowerCase()].map(c=>TR[c]!==undefined?TR[c]:c).join("").replace(/\s+/g,"-").replace(/[^a-z0-9_.-]/g,"").replace(/^[^a-z0-9]+/,"").slice(0,40);
+function nameTag(e,t){
+  if(e.lbl===t)return;e.lbl=t;
+  if(e.spr){e.g.remove(e.spr);e.spr.material.map.dispose();e.spr.material.dispose();e.spr=null;}
+  if(!t)return;
+  const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
+  x.font="700 34px Trebuchet MS, sans-serif";x.textAlign="center";x.lineWidth=7;x.strokeStyle="rgba(0,0,0,.65)";x.strokeText(t,128,44);x.fillStyle="#fff";x.fillText(t,128,44);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  sp.scale.set(1.8,.45,1);sp.position.y=2.15;e.g.add(sp);e.spr=sp;
+}
+// Удалён игровой персонаж BLUEBERRY по просьбе игрока.
+const blueberry = players[1];
+if (blueberry) {
+  scene.remove(blueberry.g);
+  const blueberryIndex = players.indexOf(blueberry);
+  if (blueberryIndex !== -1) players.splice(blueberryIndex, 1);
+  blueberry.off = true;
+}
+
+function clearRemotes(){
+  for(const id in RP){const r=RP[id];scene.remove(r.g);players.splice(players.indexOf(r),1);delete RP[id];}
+  roomStates.clear();
+}
+function showRemoteState(id,q){
+  if(!q||id===peer?.id)return;
+  const r=RP[id]||mkRemote(id);
+  r.tx=nn(q.x,60);r.tz=nn(q.z,60);r.ty=Math.max(0,Math.min(40,Number(q.y)||0));r.yaw=Number(q.w)||0;
+  const ci=Math.max(0,Math.min(8,(q.c|0)));r.fur=PAL[ci];r.mat.color.setHex(r.fur);
+  nameTag(r,cleanNick(q.n)||"Горилла");
+  if(!r.seen){r.p.set(r.tx,r.ty,r.tz);r.seen=true;}
+  roomStates.set(id,q);
+}
+function sendToRoom(message){
+  if(isRoomHost){
+    for(const [id,c] of roomConns){if(c.open)try{c.send(message);}catch(e){}}
+  }else if(hostConn&&hostConn.open){try{hostConn.send(message);}catch(e){}}
+}
+function removeRoomPeer(id){
+  const r=RP[id];if(r){scene.remove(r.g);players.splice(players.indexOf(r),1);delete RP[id];}
+  roomStates.delete(id);roomConns.delete(id);
+}
+function handleRoomMessage(id,msg){
+  if(!msg||typeof msg!="object")return;
+  if(msg.type==="state"){
+    const playerId=msg.id||id;
+    showRemoteState(playerId,msg.state);
+    if(isRoomHost&&!msg.id){
+      const packet={type:"state",id,state:msg.state};
+      for(const [otherId,c] of roomConns)if(otherId!==id&&c.open)try{c.send(packet);}catch(e){}
+    }
+  }else if(msg.type==="snapshot"&&Array.isArray(msg.players)){
+    msg.players.forEach(item=>{if(item&&item.id&&item.state)showRemoteState(item.id,item.state);});
+  }else if(msg.type==="hello"&&isRoomHost){
+    const snapshot=[{id:peer.id,state:localState()}];
+    for(const [pid,state] of roomStates)snapshot.push({id:pid,state});
+    try{roomConns.get(id)?.send({type:"snapshot",players:snapshot});}catch(e){}
+  }else if(msg.type==="leave")removeRoomPeer(id);
+}
+function localState(){return{x:+me.p.x.toFixed(2),y:+me.p.y.toFixed(2),z:+me.p.z.toFixed(2),w:+me.yaw.toFixed(2),n:cfg.nick,c:cfg.col};}
+function attachConnection(conn,hostSide){
+  const id=conn.peer;
+  conn.on("open",()=>{
+    if(hostSide){roomConns.set(id,conn);netStatus="Комната: "+roomName;conn.send({type:"hello"});}
+    else{hostConn=conn;netStatus="Подключено к комнате: "+roomName;conn.send({type:"hello"});}
+  });
+  conn.on("data",msg=>handleRoomMessage(id,msg));
+  conn.on("close",()=>{if(hostSide)removeRoomPeer(id);else{hostConn=null;clearRemotes();netStatus="Связь с комнатой потеряна";}});
+  conn.on("error",()=>{netStatus="Ошибка соединения";});
+}
+function connectToRoom(name){
+  if(typeof Peer==="undefined")return Promise.resolve("Не удалось загрузить сетевую библиотеку. Проверь интернет.");
+  if(peer){try{peer.destroy();}catch(e){}}
+  roomConns.clear();hostConn=null;clearRemotes();isRoomHost=false;
+  roomName=name||"public";netStatus="Подключаемся...";
+  const hostId=roomIdFor(roomName);
+  return new Promise(resolve=>{
+    let settled=false;
+    const done=msg=>{if(!settled){settled=true;resolve(msg||"");}};
+    const tryJoin=()=>{
+      const own= new Peer();peer=own;
+      own.on("open",()=>{
+        const c=own.connect(hostId,{reliable:true});attachConnection(c,false);
+        const timeout=setTimeout(()=>{if(!hostConn){netStatus="Не удалось найти комнату";done("Комната не найдена. Проверь название или создай новую.");}},7000);
+        c.on("open",()=>{clearTimeout(timeout);done("");});
+        c.on("error",()=>{clearTimeout(timeout);done("Не получилось подключиться к комнате.");});
+      });
+      own.on("error",err=>{netStatus="Ошибка сети";done("Ошибка подключения: "+(err?.type||"сеть"));});
+    };
+    const host=new Peer(hostId);peer=host;
+    host.on("open",()=>{isRoomHost=true;netStatus="Ты создал комнату: "+roomName;done("");});
+    host.on("connection",conn=>attachConnection(conn,true));
+    host.on("error",err=>{
+      if(err&&err.type==="unavailable-id") {tryJoin();}
+      else {netStatus="Не удалось создать комнату";done("Не удалось создать комнату. Попробуй другое название.");}
+    });
+  });
+}
+function leaveRoom(){
+  try{if(hostConn)hostConn.close();}catch(e){}
+  for(const c of roomConns.values())try{c.close();}catch(e){}
+  roomConns.clear();hostConn=null;clearRemotes();
+  if(peer)try{peer.destroy();}catch(e){}
+  peer=null;isRoomHost=false;roomName="";netStatus="Мультиплеер не подключён";
+}
+function netStep(dt){
+  for(const e of players)if(e.remote){
+    const k=Math.min(1,12*dt),ox=e.p.x,oz=e.p.z;
+    e.p.x+=(e.tx-e.p.x)*k;e.p.z+=(e.tz-e.p.z)*k;e.p.y+=(e.ty-e.p.y)*k;
+    e.sp=e.sp*.8+Math.hypot(e.p.x-ox,e.p.z-oz)/Math.max(dt,.001)*.2;
+  }
+  if(peer&&peer.open&&clock-lastSend>.06){
+    lastSend=clock;
+    const packet={type:"state",state:localState()};
+    if(isRoomHost){
+      for(const [id,c] of roomConns)if(c.open)try{c.send({type:"state",id:peer.id,state:packet.state});}catch(e){}
+    }else if(hostConn&&hostConn.open){try{hostConn.send(packet);}catch(e){}}
+  }
+}
+function physics(e,dx,dz,dt){
+  e.p.x+=dx*dt;e.p.z+=dz*dt;e.vy-=20*dt;e.p.y+=e.vy*dt;e.ground=false;e.blocked=false;
+  if(e.p.y<=0){e.p.y=0;e.vy=0;e.ground=true;}
+  const r=.45;
+  for(const b of boxes){
+    if(e.p.x>b.x0-r&&e.p.x<b.x1+r&&e.p.z>b.z0-r&&e.p.z<b.z1+r&&e.p.y<b.h-.001){
+      if(e.p.y>b.h-.35&&e.vy<=0){e.p.y=b.h;e.vy=0;e.ground=true;}
+      else{
+        const dl=e.p.x-(b.x0-r),dr=(b.x1+r)-e.p.x,df=e.p.z-(b.z0-r),db=(b.z1+r)-e.p.z,m=Math.min(dl,dr,df,db);
+        if(m===dl)e.p.x=b.x0-r;else if(m===dr)e.p.x=b.x1+r;else if(m===df)e.p.z=b.z0-r;else e.p.z=b.z1+r;
+        e.blocked=true;
+      }
+    }
+  }
+  e.p.x=Math.max(-L,Math.min(L,e.p.x));e.p.z=Math.max(-L,Math.min(L,e.p.z));
+}
+function nearWall(e){
+  const r=.57;
+  for(const b of boxes)if(e.p.y<b.h-.3&&e.p.x>b.x0-r&&e.p.x<b.x1+r&&e.p.z>b.z0-r&&e.p.z<b.z1+r)return true;
+  return false;
+}
+// Общая механика лазания для игрока и всех ботов. На деревьях используется
+// та же коллизия, что и на стенах, поэтому правило работает для обоих объектов.
+function applyClimb(e,dt,tryingToClimb){
+  const touching=nearWall(e);
+  e.climb=e.hang=e.slip=false;
+  if(e.ground||!touching)e.hangT=0;
+  if(!touching)return;
+  if(tryingToClimb){
+    e.hangT=0;
+    // A downward hand stroke pushes the body upward along the wall.
+    e.vy=Math.max(e.vy,3.4);
+    e.climb=true;
+    e.vx*=.45;e.vz*=.45;
+    return;
+  }
+  if(!e.ground){
+    e.hangT+=dt;
+    if(e.hangT>=1){e.vy=-2.6;e.slip=true;}
+    else{e.vy=20*dt;e.vx=0;e.vz=0;e.hang=true;}
+  }
+}
+const hd=(a,b)=>Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z);
+
+// Два независимых джойстика управляют левой и правой руками.
+// Свайп в верхней части экрана поворачивает камеру.
+const R=70,mkH=(side,r,k)=>({side,r,k,id:null,ox:0,oy:0,sx:0,sy:0,strokeX:0,strokeY:0,prx:0,prz:0,vx:0,vy:0,wasTouching:false});
+const H=[mkH(-1,$("r1"),$("k1")),mkH(1,$("r2"),$("k2"))],lk={id:null,x:0,y:0};
+addEventListener("pointerdown",e=>{
+  if(e.target.closest&&e.target.closest("#pc,#pcBtn,#chat,#chatBtn"))return;
+  if(!running)return;
+  if(e.clientY>innerHeight*.48){
+    const h=e.clientX<innerWidth/2?H[0]:H[1];
+    if(h.id===null){h.id=e.pointerId;h.ox=e.clientX;h.oy=e.clientY;h.sx=h.sy=0;
+      h.r.style.display=h.k.style.display="block";h.r.style.left=h.k.style.left=h.ox+"px";h.r.style.top=h.k.style.top=h.oy+"px";$ ("hint").style.opacity=0;}
+  }else if(lk.id===null){lk.id=e.pointerId;lk.x=e.clientX;lk.y=e.clientY;}
+});
+addEventListener("pointermove",e=>{
+  if(lk.id===e.pointerId){me.yaw-=(e.clientX-lk.x)*.006;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-lk.y)*.005));lk.x=e.clientX;lk.y=e.clientY;}
+  for(const h of H)if(h.id===e.pointerId){
+    const dx=e.clientX-h.ox,dy=e.clientY-h.oy,d=Math.hypot(dx,dy)||1,m=Math.min(d,R);
+    const nsx=dx/d*m/R,nsy=dy/d*m/R;
+    h.strokeX+=nsx-h.sx;h.strokeY+=nsy-h.sy;
+    h.sx=nsx;h.sy=nsy;h.k.style.left=(h.ox+dx/d*m)+"px";h.k.style.top=(h.oy+dy/d*m)+"px";
+  }
+});
+const up=e=>{
+  if(lk.id===e.pointerId)lk.id=null;
+  for(const h of H)if(h.id===e.pointerId){h.id=null;h.sx=h.sy=h.strokeX=h.strokeY=0;h.r.style.display=h.k.style.display="none";}
+};
+addEventListener("pointerup",up);addEventListener("pointercancel",up);
+addEventListener("contextmenu",e=>e.preventDefault());
+
+// first-person hands (only arms and fists are visible)
+const rig=new THREE.Group();scene.add(rig);rig.add(cam);
+cam.position.set(0,1.6,0);
+const xrHands=[];
+for(let i=0;i<2;i++){const ctl=renderer.xr.getController(i);const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),new THREE.MeshLambertMaterial({color:0xff5a45}));ctl.add(hand);rig.add(ctl);xrHands.push({ctl,hand,prev:new THREE.Vector3(),pos:new THREE.Vector3(),delta:new THREE.Vector3(),ready:false});}
+const V3=THREE.Vector3,Z=new V3(0,0,1),tmp=new V3(),sh=new V3(),fp=new V3();
+const hv=[-1,1].map(s=>{
+  const m=new THREE.MeshLambertMaterial({color:0x4a3a2c}),fist=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),m),arm=new THREE.Mesh(new THREE.BoxGeometry(.11,.11,1),m);
+  cam.add(fist,arm);return{s,m,fist,arm,x:0,y:0};
+});
+
+// game
+let running=false,pitch=0,clock=0,handSensitivity=1;
+function reset(){
+  seed=7;
+  players.forEach((e,i)=>{
+    if(e.remote)return;
+    const a=i/8*6.28+.3;
+    e.p.set(i===0?0:Math.cos(a)*(18+i*2),0,i===0?0:Math.sin(a)*(18+i*2));
+    e.vy=0;e.vx=e.vz=0;e.hangT=0;e.it=false;e.stun=0;e.immune=0;
+  });
+  me.yaw=0;pitch=0;running=true;
+}
+function ai(e,dt){
+  e.wt-=dt;
+  if(e.wt<=0||Math.hypot(e.tx-e.p.x,e.tz-e.p.z)<2){
+    e.tx=rnd(-40,40);e.tz=rnd(-40,40);e.wt=6;
+  }
+  const tx=e.tx,tz=e.tz,speed=4;
+  const dx=tx-e.p.x,dz=tz-e.p.z,d=Math.hypot(dx,dz)||1;
+  e.yaw=Math.atan2(-dx,-dz);
+  physics(e,dx/d*speed,dz/d*speed,dt);e.sp=speed;
+  applyClimb(e,dt,e.blocked&&speed>.1);
+}
+function update(dt){
+  clock+=dt;
+  netStep(dt);
+  const sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);
+  // Отталкивание от травы: явный импульс вверх при движении ладони вниз.
+  let pushX=0,pushZ=0,active=0,grassTouch=0,jumpFromGround=false,wallStroke=false;
+  for(const h of H){
+    if(h.id!==null){
+      active++;
+      const sx=Math.max(-1,Math.min(1,h.strokeX)),sy=Math.max(-1,Math.min(1,h.strokeY));
+      const touchingGrass=me.p.y<.55&&h.sy>.18;
+      if(nearWall(me)&&h.sy>.12&&h.strokeY>.012)wallStroke=true;
+      if(touchingGrass){
+        grassTouch++;
+        pushX+=(-sx*cs-sy*sn)*1.25*handSensitivity;
+        pushZ+=( sx*sn-sy*cs)*1.25*handSensitivity;
+        // Срабатывает именно на толчок вниз, а не просто от удержания джойстика.
+        if(me.ground && h.strokeY>.025 && h.sy>.2) jumpFromGround=true;
+      }else{
+        pushX+=(-sx*cs-sy*sn)*.45*handSensitivity;
+        pushZ+=( sx*sn-sy*cs)*.45*handSensitivity;
+      }
+      h.strokeX=0;h.strokeY=0;
+    }else{
+      h.wasTouching=false;
+    }
+  }
+  if(renderer.xr.isPresenting){
+    const forward=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);
+    const headYaw=Math.atan2(-forward.x,-forward.z);
+    if(Number.isFinite(headYaw))me.yaw=headYaw;
+    for(const hand of xrHands){
+      hand.ctl.getWorldPosition(hand.pos);
+      if(hand.ready){
+        hand.delta.subVectors(hand.pos,hand.prev);
+        if(hand.pos.y<.48&&hand.delta.y<-.018&&me.ground){jumpFromGround=true;pushX+=-hand.delta.x*7;pushZ+=-hand.delta.z*7;}
+        if(nearWall(me)&&hand.delta.y<-.018)wallStroke=true;
+      }
+      hand.prev.copy(hand.pos);hand.ready=true;
+    }
+  }
+  if(active||renderer.xr.isPresenting){
+    const strength=2.35;
+    me.vx+=pushX*strength;me.vz+=pushZ*strength;
+    if(jumpFromGround){
+      // 14.15 m/s с гравитацией 20 м/с² даёт около 5 м высоты.
+      me.vy=14.15;
+      me.ground=false;
+    }
+    const maxSpeed=6.2,spd=Math.hypot(me.vx,me.vz);
+    if(spd>maxSpeed){me.vx*=maxSpeed/spd;me.vz*=maxSpeed/spd;}
+  }else{const f=Math.exp(-(me.ground?3.5:.7)*dt);me.vx*=f;me.vz*=f;}
+  me.grassTouch=grassTouch>0;
+  physics(me,me.vx,me.vz,dt);me.sp=Math.hypot(me.vx,me.vz);
+  if(me.blocked){me.vx*=.45;me.vz*=.45;}
+  // У стены и ствола взмах вниз помогает карабкаться.
+  const pushing=wallStroke;
+  applyClimb(me,dt,pushing);
+  for(const e of players)if(e.bot&&!e.off)ai(e,dt);
+
+}
+function render(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  rig.position.set(me.p.x,me.p.y,me.p.z);
+  if(!renderer.xr.isPresenting){cam.position.set(0,1.6,0);cam.rotation.set(pitch,me.yaw,0);}
+  hv.forEach((v,i)=>{
+    const t=H[i],q=Math.min(1,18*(1/60)),pl=t.id!==null;
+    v.x+=(t.sx-v.x)*q;v.y+=(t.sy-v.y)*q;
+    const mvs=me.climb?1:Math.min(me.sp/6,1),sw=Math.sin(clock*10)*mvs*v.s;
+    fp.set(v.s*(.3+t.sx*.28),-.38+(me.ground?0:.12)+Math.abs(sw)*.06-t.sy*.22,-.65+t.sy*.38-sw*.3);
+    sh.set(v.s*.34+t.sx*.12,-.8+t.sy*.12,-.05);
+    v.fist.position.copy(fp);v.fist.scale.setScalar(1);
+    tmp.copy(fp).sub(sh);const len=tmp.length();
+    v.arm.position.copy(sh).addScaledVector(tmp,.5);v.arm.quaternion.setFromUnitVectors(Z,tmp.normalize());v.arm.scale.z=len;
+    v.m.color.setHex(PAL[cfg.col]);
+  });
+  for(const e of players)if(e.bot||e.remote){
+    e.g.visible=!e.off;
+    e.g.position.set(e.p.x,e.p.y,e.p.z);e.g.rotation.y=e.yaw+Math.PI;
+    const mv=Math.min(e.sp/5,1);
+    e.arms.forEach((a,i)=>{const ph=clock*9+i*Math.PI;a.position.set((i?1:-1)*.5,.28+.3*Math.max(0,Math.sin(ph))*mv,Math.cos(ph)*.55*mv);});
+    e.mat.color.setHex(e.fur);
+    e.mat.emissive.setHex(0);
+    e.g.scale.y=e.stun>0?.8:1;
+  }
+  $("wall").textContent=me.climb?"Карабкаешься! Двигай рукой вниз ↑":me.grassTouch?"Руки касаются травы — отталкивайся!":me.slip?"Соскальзываешь!":me.hang?"Висишь: "+Math.max(1,Math.ceil(1-me.hangT))+" с":"";
+  const rc=players.filter(e=>e.remote).length;$("online").textContent=roomName?("Комната: "+roomName+" · Онлайн: "+(rc+1)+(isRoomHost?" · хост":"")):"";pcUpdate();
+  $("status").textContent="Свободная игра";$("vig").className="";
+  renderer.render(scene,cam);
+}
+const pcNear=()=>Math.hypot(me.p.x-OX,me.p.z-(OZ-1.6))<3.2&&me.p.y<2.5;
+function pcUpdate(){$("pcBtn").style.display=(running&&pcNear()&&$("pc").style.display!=="flex")?"block":"none";}
+function paintSw(){[...$("sw").children].forEach((b,i)=>b.className=i===cfg.col?"on":"");}
+PAL.forEach((c,i)=>{const b=document.createElement("b");b.style.background="#"+c.toString(16).padStart(6,"0");b.onclick=()=>{cfg.col=i;paintSw();};$("sw").appendChild(b);});
+$("pcBtn").onclick=()=>{$("nick").value=cfg.nick;$("rm").value=cfg.room;$("pcmsg").textContent=netStatus+". Первый игрок создаёт комнату, друзья вводят такое же название.";paintSw();$("pc").style.display="flex";$("pcBtn").style.display="none";};
+$("pcx").onclick=()=>{$("pc").style.display="none";};
+$("pcgo").onclick=async()=>{
+  cfg.nick=cleanNick($("nick").value)||cfg.nick;const r=slug($("rm").value);cfg.room=r;save();
+  $("pcmsg").textContent="Заходим...";
+  const err=await connectToRoom(r);
+  $("pcmsg").textContent=err||netStatus;
+  if(!err)setTimeout(()=>{$("pc").style.display="none";},900);
+};
+let vrAvailable=false;
+if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported("immersive-vr").then(ok=>{vrAvailable=!!ok;$ ("vrBtn").style.display=ok?"block":"none";}).catch(()=>{});}
+$("vrBtn").addEventListener("click",async()=>{
+  try{
+    if(renderer.xr.isPresenting){await renderer.xr.getSession().end();return;}
+    if(!navigator.xr)throw new Error("На этом устройстве WebXR не поддерживается. Открой игру в браузере VR-шлема.");
+    const session=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","bounded-floor","hand-tracking"]});
+    await renderer.xr.setSession(session);
+    $("vrBtn").textContent="Выйти из VR";
+    session.addEventListener("end",()=>{$("vrBtn").textContent="🥽 VR";xrHands.forEach(h=>h.ready=false);});
+  }catch(err){alert(err&&err.message?err.message:"Не удалось запустить VR. Нужен браузер с поддержкой WebXR и HTTPS.");}
+});
+let last=performance.now();
+function loop(n){
+  const dt=Math.min(.05,(n-last)/1000);last=n;
+  if(running)update(dt);
+  render();
+}
+renderer.setAnimationLoop(loop);
+function showMenuPanel(which){$("mainMenu").style.display="none";$("settingsPanel").style.display=which==="settings"?"block":"none";$("calPanel").style.display=which==="cal"?"block":"none";}
+function backToMenu(){showMenuPanel("none");$("mainMenu").style.display="flex";}
+$("openSettings").addEventListener("click",()=>showMenuPanel("settings"));
+$("openCal").addEventListener("click",()=>{$("calStatus").textContent=renderer.xr.isPresenting?"Статус: VR-сессия активна.":"Статус: игра ещё не запущена.";showMenuPanel("cal");});
+$("settingsBack").addEventListener("click",backToMenu);
+$("calBack").addEventListener("click",backToMenu);
+$("handPower").addEventListener("input",e=>{handSensitivity=Number(e.target.value)/100;$("handPowerValue").textContent=e.target.value+"%";});
+function startGame(){$("ov").style.display="none";reset();last=performance.now();}
+$("go").addEventListener("click",startGame);
+$("calStart").addEventListener("click",()=>{startGame();$("hint").textContent="Проверка рук: коснись нижней левой и правой частей экрана и двигай джойстики.";$("hint").style.opacity=1;});
+reset();running=false;
+</script>
+</body>
+</html>
